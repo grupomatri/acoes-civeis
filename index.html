@@ -68,7 +68,8 @@ input:not([type=checkbox]),textarea{width:100%;min-height:48px;padding:10px 14px
 .ped.pend{background:var(--pes);border-color:#FFD2AE}.ped h3{font-size:19px;overflow-wrap:anywhere}
 .ped dl{margin:8px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px}.ped dt{color:var(--sua)}.ped dd{margin:0;overflow-wrap:anywhere}
 .lado{display:flex;flex-direction:column;align-items:flex-start;gap:8px;justify-content:center}
-.st{display:inline-block;font-weight:700;border-radius:99px;padding:3px 14px;color:#fff;background:var(--ok)}.st.n{background:var(--nao)}.st.a{background:#fff;color:var(--lar2);box-shadow:inset 0 0 0 1.5px var(--lar2)}
+.st{display:inline-block;font-weight:700;border-radius:99px;padding:3px 14px;color:#fff;background:var(--ok)}.st.n{background:var(--nao)}.st.s{background:#5B3FA8}.dois [data-r=segredo][aria-pressed=true]{background:#5B3FA8;border-color:#5B3FA8;color:#fff}.dois.tres{grid-template-columns:1fr 1fr 1fr}.dois.tres button{font-size:16px;padding:4px 6px}
+.st.a{background:#fff;color:var(--lar2);box-shadow:inset 0 0 0 1.5px var(--lar2)}
 .novo{font-weight:700;color:var(--lar2);margin-left:8px}.val{font:900 24px/1.1 Montserrat,Arial,sans-serif;color:var(--az)}
 .esc{display:flex;flex-wrap:wrap;gap:8px}.esc button{flex:1 1 130px;min-height:48px;border:1.5px solid #8C85A3;border-radius:12px;background:#fff;color:var(--az);font-weight:700;padding:6px 10px}.esc [aria-pressed=true]{background:var(--az);border-color:var(--az);color:#fff}
 .bom{background:var(--pes);border-radius:14px;padding:12px 18px;margin-bottom:18px}.bom b{color:var(--az)}
@@ -110,7 +111,7 @@ dialog form{padding:24px clamp(18px,4vw,30px)}dialog h2{font-size:24px;font-weig
 <div class="ac"><button class="bt p" id="envia">Enviar pedido</button><button type="button" class="bt" data-fecha>Cancelar</button></div></form></dialog>
 
 <dialog id="dr" aria-labelledby="drt"><form id="fr" novalidate><h2 id="drt">Responder pedido</h2><div class="res" id="rinfo"></div>
-<div class="dois" role="group" aria-label="Resposta"><button type="button" data-r="apto" aria-pressed="false">Apto</button><button type="button" data-r="nao" aria-pressed="false">Não apto</button></div>
+<div class="dois tres" role="group" aria-label="Resposta"><button type="button" data-r="apto" aria-pressed="false">Apto</button><button type="button" data-r="nao" aria-pressed="false">Não apto</button><button type="button" data-r="segredo" aria-pressed="false">Segredo de justiça</button></div>
 <div id="corpo" hidden><div class="f" id="fv"><div class="dois" style="margin:0"><div><label for="prin">Principal</label><input id="prin" class="din" inputmode="numeric" placeholder="R$ 0,00" autocomplete="off"></div><div><label for="suc">Sucumbência</label><input id="suc" class="din" inputmode="numeric" placeholder="R$ 0,00" autocomplete="off"></div></div><p class="dica">Preencha um dos dois ou ambos.</p></div>
 <div class="f"><label for="sit">Situação resumida</label><div class="chips" id="chips"></div><textarea id="sit" rows="2" maxlength="160"></textarea><p class="dica">Toque em uma opção ou escreva. É o que o comercial vai ler.</p></div>
 <div class="int"><h3>Observações só para o jurídico</h3><div class="f"><span class="lab" id="lf">Fase processual</span><div class="esc" role="group" aria-labelledby="lf" id="gf"></div></div>
@@ -126,6 +127,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),dt=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',''):'';
 const low=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),dig=s=>s.replace(/\D/g,'');
 const SA=['Valor homologado','Cálculo da ré','Cálculo do autor','Saldo remanescente','Acordo não pago','Condenação transitada, sem cumprimento de sentença'];
+const SS=['Processo em segredo de justiça. Enviar a senha ou a cópia completa do processo e incidentes.'];
 const SN=['O devedor é pessoa física','A empresa não é de grande porte','Não negociamos com aéreas por enquanto','Ação ainda em andamento','A multa ainda está em discussão','Já foi pago','Processo encerrado','Não há valor a receber','Crédito já vendido'];
 const FASES=["Ação de conhecimento em andamento", "Ação de conhecimento transitada em julgado, sem cumprimento", "Cumprimento de sentença", "Cumprimento de sentença provisório"];
 const NOMES=['Hellen Santos','Mariano Naim'],TIPOS=[['Autor','Autor'],['Advogado','Advogado'],['Autor e advogado','Os dois']],HON=[['Contratuais','Contratuais'],['Sucumbenciais','Sucumbenciais'],['Contratuais e sucumbenciais','Os dois']];
@@ -159,7 +161,7 @@ async function api(a,d={}){if(!API)return demo(a,d);let j;
 async function ocupa(f,g){const b=f.querySelector('.bt.p'),t=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent='Aguarde...';try{await g()}finally{b.disabled=false;b.textContent=t}}
 const atualiza=async q=>{if(!API||!S.dentro||document.querySelector('dialog[open]'))return;try{await api('listar');if(!document.querySelector('dialog[open]'))pinta();if(q)avisa('Lista atualizada')}catch(e){if(q)avisa(e.message)}};
 /* ---- telas ---- */
-const est=p=>p.resp==='apto'?'<span class="st">Apto</span>':p.resp==='nao'?'<span class="st n">Não apto</span>':'<span class="st a">Aguardando</span>';
+const est=p=>p.resp==='apto'?'<span class="st">Apto</span>':p.resp==='nao'?'<span class="st n">Não apto</span>':p.resp==='segredo'?'<span class="st s">Segredo de justiça</span>':'<span class="st a">Aguardando</span>';
 const tipo=p=>p.tipo?(p.tipo==='Autor e advogado'?'Autor e advogado':p.tipo)+(p.honor?`, honorários ${p.honor.toLowerCase()}`:''):'';
 const vals=p=>{const a=p.principal,b=p.sucumb;return a||b?`<div><span class="dica">Valor estimado</span><div class="val">${brl((a||0)+(b||0))}</div></div><div class="vals">${a?`<span>Principal</span><b>${brl(a)}</b>`:''}${b?`<span>Sucumbência</span><b>${brl(b)}</b>`:''}</div>`:''};
 const par=(t,v)=>v?`<dt>${t}</dt><dd>${esc(v)}</dd>`:'';
@@ -169,7 +171,7 @@ const card=(p,jur)=>`<article class="ped ${p.resp?'':'pend'}"><div><h3>${esc(p.c
 ${jur?(p.resp?`<button class="lk" data-resp="${p.id}">Corrigir resposta</button>`:`<button class="bt p" data-resp="${p.id}">Responder</button>`):(!p.resp?`<button class="lk" data-edita="${p.id}">${p.tipo?'Corrigir':'Completar'} pedido</button>`:p.novo?`<button class="lk" data-visto="${p.id}">Marcar como vista</button>`:'')}</div>
 ${jur&&p.obs?`<p class="alerta" style="border-color:var(--lin)"><b>Observação interna:</b> ${esc(p.obs)}</p>`:''}${jur&&!p.resp&&ehMeta(p.devedor)&&!/meta:/i.test(p.obs)?'<p class="alerta"><b>Cuidado, ação contra a Meta:</b> confira se o cumprimento é provisório ou se é multa ainda em discussão.</p>':''}</article>`;
 const COL=['Data do pedido','Solicitante','Cliente','Tipo de cliente','Honorários','CPF/CNPJ','Processo','Tribunal','Devedor','Advogado','Resposta','Principal','Sucumbência','Situação','Fase processual','Observação interna','Respondido por','Data da resposta'];
-const lin=p=>[dt(p.em),p.por,p.cliente,p.tipo,p.honor,p.doc,p.processo,trib(p.processo),p.devedor,p.advogado,p.resp==='apto'?'Apto':p.resp==='nao'?'Não apto':'Aguardando',p.principal?brl(p.principal):'',p.sucumb?brl(p.sucumb):'',p.situacao,p.fase,p.obs,p.quem,dt(p.rem)];
+const lin=p=>[dt(p.em),p.por,p.cliente,p.tipo,p.honor,p.doc,p.processo,trib(p.processo),p.devedor,p.advogado,p.resp==='apto'?'Apto':p.resp==='nao'?'Não apto':p.resp==='segredo'?'Segredo de justiça':'Aguardando',p.principal?brl(p.principal):'',p.sucumb?brl(p.sucumb):'',p.situacao,p.fase,p.obs,p.quem,dt(p.rem)];
 const us={comercial:'',juridico:''};us[S.perfil]=S.usuario;
 const entra=()=>{const c=S.perfil==='comercial';esc1('gn',NOMES.map(n=>[n,n]),us.comercial);$('fn').hidden=c;$('fc').hidden=!c};
 const esc1=(g,O,v)=>$(g).innerHTML=O.map(o=>`<button type="button" data-g="${g}" data-v="${o[0]}" aria-pressed="${o[0]===v}">${o[1]}</button>`).join('');
@@ -181,14 +183,14 @@ function pinta(){
  $('quem').textContent=(jur?'Jurídico/Diretoria':'Comercial')+' · '+S.nome;$('troca').textContent='Ver como '+(jur?'comercial':'jurídico');
  $('tit').textContent=jur?'Pedidos de validação':'Pedidos do comercial';$('acao').textContent=jur?'Extrair para Excel':'Novo pedido';$('lm').hidden=$('bom').hidden=jur;
  const meu=p=>jur||!$('meus').checked||p.por===S.nome;
- const A=jur?[['pend','A responder',p=>!p.resp],['resp','Respondidos',p=>p.resp],['apto','Aptos',p=>p.resp==='apto'],['nao','Não aptos',p=>p.resp==='nao'],['todos','Todos',()=>true],['plan','Planilha',()=>true]]:[['todos','Todos',()=>true],['pend','Aguardando',p=>!p.resp],['apto','Aptos',p=>p.resp==='apto'],['nao','Não aptos',p=>p.resp==='nao']];
+ const A=jur?[['pend','A responder',p=>!p.resp],['resp','Respondidos',p=>p.resp],['apto','Aptos',p=>p.resp==='apto'],['nao','Não aptos',p=>p.resp==='nao'],['seg','Segredo de justiça',p=>p.resp==='segredo'],['todos','Todos',()=>true],['plan','Planilha',()=>true]]:[['todos','Todos',()=>true],['pend','Aguardando',p=>!p.resp],['apto','Aptos',p=>p.resp==='apto'],['nao','Não aptos',p=>p.resp==='nao'],['seg','Segredo de justiça',p=>p.resp==='segredo']];
  if(!A.some(a=>a[0]===S.aba))S.aba=A[0][0];
- const ap=P.filter(p=>p.resp==='apto'),Z=[['Total de casos',P.length],['Respondidos',n(p=>p.resp)],['Faltam responder',n(p=>!p.resp)],['Aptos',ap.length],['Não aptos',n(p=>p.resp==='nao')],['Valor total dos aptos',brl(ap.reduce((t,p)=>t+(+p.principal||0)+(+p.sucumb||0),0)),'tv']];
+ const ap=P.filter(p=>p.resp==='apto'),Z=[['Total de casos',P.length],['Respondidos',n(p=>p.resp)],['Faltam responder',n(p=>!p.resp)],['Aptos',ap.length],['Não aptos',n(p=>p.resp==='nao')],['Segredo de justiça',n(p=>p.resp==='segredo')],['Valor total dos aptos',brl(ap.reduce((t,p)=>t+(+p.principal||0)+(+p.sucumb||0),0)),'tv']];
  $('qdt').textContent='Atualizado em '+dt(Date.now());$('res').innerHTML=Z.map(z=>`<div class="${z[2]||''}"><span>${z[0]}</span><b>${z[1]}</b></div>`).join('');
  $('abas').innerHTML=A.map(a=>`<button data-aba="${a[0]}" aria-pressed="${a[0]===S.aba}">${a[1]}<i>${n(p=>a[2](p)&&meu(p))}</i></button>`).join('');
  const q=low($('busca').value.trim()),qd=dig(q),f=A.find(a=>a[0]===S.aba)[2];
  const L=P.filter(p=>f(p)&&meu(p)&&(!q||low([p.cliente,p.devedor,p.processo,p.doc,p.advogado].join(' ')).includes(q)||(qd.length>3&&dig(p.processo+' '+p.doc).includes(qd))));
- if(jur&&S.aba==='pend')L.sort((a,b)=>a.em-b.em||a.id-b.id);else if(jur&&['resp','apto','nao'].includes(S.aba))L.sort((a,b)=>b.rem-a.rem||b.id-a.id);else L.sort((a,b)=>(!jur&&b.novo-a.novo)||b.em-a.em||a.id-b.id);
+ if(jur&&S.aba==='pend')L.sort((a,b)=>a.em-b.em||a.id-b.id);else if(jur&&['resp','apto','nao','seg'].includes(S.aba))L.sort((a,b)=>b.rem-a.rem||b.id-a.id);else L.sort((a,b)=>(!jur&&b.novo-a.novo)||b.em-a.em||a.id-b.id);
  $('lista').innerHTML=!L.length?`<div class="vazio"><h3>${q?'Nada encontrado':jur&&S.aba==='pend'?'Tudo respondido':'Nenhum pedido aqui'}</h3><p>${q?'Confira o que foi digitado na busca.':jur&&S.aba==='pend'?'Os novos pedidos do comercial aparecem aqui.':'Os pedidos aparecem aqui assim que forem enviados.'}</p></div>`
  :jur&&S.aba==='plan'?`<div class="scroll" tabindex="0" aria-label="Planilha de acompanhamento"><table><thead><tr>${COL.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${L.map(p=>'<tr>'+lin(p).map((c,i)=>`<td${i===13||i===15||i===2?' class="q"':''}>${esc(c)}</td>`).join('')+'</tr>').join('')}</tbody></table></div>`
  :L.map(p=>card(p,jur)).join('');
@@ -209,11 +211,11 @@ $('fp').addEventListener('submit',e=>{e.preventDefault();const v=CP.map(c=>$(c).
  const d={cliente:v[0],doc:v[1],processo:v[2],devedor:v[3],tipo:T1,honor:T1==='Autor'?'':H1};
  ocupa(e.target,async()=>{const c=edit!==null;try{await api(c?'corrigir':'criar',c?{id:edit,...d}:d);if(!c){S.rasc=null;S.aba='todos'}$('dp').close();pinta();avisa(c?'Pedido corrigido':'Pedido enviado ao jurídico')}catch(x){$('e-dev').textContent=x.message}})});
 /* ---- resposta do jurídico ---- */
-function modo(r){rr=r;document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));$('corpo').hidden=!r;$('fv').hidden=r!=='apto';$('chips').innerHTML=(r==='apto'?SA:SN).map(t=>`<button type="button" data-chip>${t}</button>`).join('');$('e-r').textContent=''}
+function modo(r){rr=r;document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));$('corpo').hidden=!r;$('fv').hidden=r!=='apto';$('chips').innerHTML=(r==='apto'?SA:r==='segredo'?SS:SN).map(t=>`<button type="button" data-chip>${t}</button>`).join('');$('e-r').textContent='';if(r==='segredo'&&!$('sit').value)$('sit').value=SS[0]}
 function abreResp(p){ra=p.id;rem0=p.rem;$('drt').textContent=p.resp?'Corrigir resposta':'Responder pedido';$('rinfo').innerHTML=`<b>${esc(p.cliente)}</b><br>Processo ${esc(p.processo)}<br>Devedor: ${esc(p.devedor)}${p.tipo?'<br>Cliente é: '+esc(tipo(p)):''}`;modo(p.resp);$('prin').value=p.principal?brl(p.principal):'';$('suc').value=p.sucumb?brl(p.sucumb):'';F1=FASES.includes(p.fase)?p.fase:'';esc1('gf',FASES.map(f=>[f,f]),F1);$('obs').value=p.obs;$('sit').value=p.situacao;$('dr').showModal()}
 document.querySelectorAll('.din').forEach(x=>x.addEventListener('input',e=>{const d=dig(e.target.value).slice(0,13);e.target.value=+d?brl(+d/100):''}));
 $('fr').addEventListener('submit',e=>{e.preventDefault();const a=+dig($('prin').value)/100,b=+dig($('suc').value)/100,v=a+b,s=$('sit').value.trim();
- const er=!rr?'Escolha apto ou não apto.':rr==='apto'&&!v?'Informe o principal, a sucumbência ou os dois.':!s?'Informe a situação.':!F1?'Escolha a fase processual.':'';$('e-r').textContent=er;if(er)return;
+ const er=!rr?'Escolha a resposta.':rr==='apto'&&!v?'Informe o principal, a sucumbência ou os dois.':!s?'Informe a situação.':!F1&&rr!=='segredo'?'Escolha a fase processual.':'';$('e-r').textContent=er;if(er)return;
  ocupa(e.target,async()=>{try{await api('responder',{id:ra,rem:rem0,resp:rr,principal:rr==='apto'&&a?a:null,sucumb:rr==='apto'&&b?b:null,situacao:s,fase:F1,obs:$('obs').value.trim()});$('dr').close();pinta();avisa('Resposta enviada ao comercial')}catch(x){$('e-r').textContent=x.message}})});
 /* ---- extrair para Excel (.xlsx) ---- */
 const T=Uint32Array.from({length:256},(_,n)=>{for(let k=8;k--;)n=n&1?n>>>1^0xEDB88320:n>>>1;return n});
